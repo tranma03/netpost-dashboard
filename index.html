@@ -1,0 +1,760 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NETPOST — Trung tâm vận hành BOD</title>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+:root {
+  --navy: #07111F;
+  --navy2: #0D1E33;
+  --navy3: #142840;
+  --teal: #00C48C;
+  --teal-dim: rgba(0,196,140,0.12);
+  --teal-border: rgba(0,196,140,0.3);
+  --red: #FF4D4D;
+  --red-dim: rgba(255,77,77,0.12);
+  --amber: #F5A623;
+  --amber-dim: rgba(245,166,35,0.12);
+  --blue: #3B9EFF;
+  --blue-dim: rgba(59,158,255,0.12);
+  --white: #F0F4FF;
+  --muted: rgba(240,244,255,0.4);
+  --border: rgba(240,244,255,0.08);
+  --border2: rgba(240,244,255,0.14);
+  --grid: rgba(240,244,255,0.04);
+  --font: 'Sora', sans-serif;
+  --mono: 'JetBrains Mono', monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden}
+body{font-family:var(--font);background:var(--navy);color:var(--white);display:flex}
+
+/* SIDEBAR */
+.sidebar{width:230px;min-width:230px;background:var(--navy2);border-right:1px solid var(--border);display:flex;flex-direction:column;height:100vh;overflow:hidden}
+.sidebar-logo{padding:24px 20px 20px;border-bottom:1px solid var(--border)}
+.logo-badge{width:38px;height:38px;background:var(--teal);border-radius:10px;display:flex;align-items:center;justify-content:center;font-weight:600;font-size:13px;color:#000;letter-spacing:.5px;margin-bottom:10px}
+.logo-name{font-size:15px;font-weight:600;letter-spacing:.3px}
+.logo-sub{font-size:10px;color:var(--muted);margin-top:2px;font-family:var(--mono);letter-spacing:.5px}
+.sidebar-section{padding:16px 12px 4px;font-size:9px;font-family:var(--mono);color:var(--muted);letter-spacing:1.5px}
+.nav-item{display:flex;align-items:center;gap:10px;padding:9px 16px;margin:1px 8px;border-radius:8px;cursor:pointer;font-size:12px;color:var(--muted);transition:all .15s;border:1px solid transparent}
+.nav-item:hover{background:rgba(240,244,255,.04);color:var(--white)}
+.nav-item.active{background:var(--teal-dim);border-color:var(--teal-border);color:var(--teal);font-weight:500}
+.nav-dot{width:6px;height:6px;border-radius:50%;background:currentColor;flex-shrink:0}
+.nav-alert{margin-left:auto;background:var(--red);color:#fff;font-size:9px;font-family:var(--mono);padding:2px 6px;border-radius:10px}
+.sidebar-footer{margin-top:auto;padding:16px;border-top:1px solid var(--border)}
+.live-badge{display:flex;align-items:center;gap:8px;font-size:11px;color:var(--muted)}
+.live-dot{width:6px;height:6px;border-radius:50%;background:var(--teal);animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+.footer-date{font-size:10px;color:var(--muted);margin-top:4px;font-family:var(--mono)}
+
+/* MAIN */
+.main{flex:1;display:flex;flex-direction:column;height:100vh;overflow:hidden}
+.topbar{padding:16px 28px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;flex-shrink:0}
+.page-title{font-size:18px;font-weight:600}
+.page-sub{font-size:11px;color:var(--muted);margin-top:2px;font-family:var(--mono)}
+.topbar-right{display:flex;align-items:center;gap:12px}
+.chip{padding:5px 12px;border-radius:20px;font-size:11px;font-family:var(--mono);border:1px solid var(--border2)}
+.chip-teal{background:var(--teal-dim);border-color:var(--teal-border);color:var(--teal)}
+.chip-red{background:var(--red-dim);border-color:rgba(255,77,77,.3);color:var(--red)}
+.content{flex:1;overflow-y:auto;padding:24px 28px}
+.content::-webkit-scrollbar{width:4px}
+.content::-webkit-scrollbar-track{background:transparent}
+.content::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px}
+
+/* TAB PANELS */
+.tab-panel{display:none}
+.tab-panel.active{display:block}
+
+/* KPI ROW */
+.kpi-row{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:20px}
+.kpi-card{background:var(--navy2);border:1px solid var(--border);border-radius:12px;padding:18px 20px;position:relative;overflow:hidden}
+.kpi-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px}
+.kpi-card.teal::before{background:var(--teal)}
+.kpi-card.red::before{background:var(--red)}
+.kpi-card.amber::before{background:var(--amber)}
+.kpi-card.blue::before{background:var(--blue)}
+.kpi-label{font-size:10px;color:var(--muted);letter-spacing:.8px;font-family:var(--mono);margin-bottom:8px}
+.kpi-value{font-size:26px;font-weight:600;letter-spacing:-.5px;line-height:1}
+.kpi-delta{font-size:11px;margin-top:6px;font-family:var(--mono)}
+.kpi-delta.up{color:var(--teal)}
+.kpi-delta.down{color:var(--red)}
+.kpi-delta.neu{color:var(--muted)}
+
+/* GRID LAYOUTS */
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:20px}
+.grid-3{display:grid;grid-template-columns:1.5fr 1fr 1fr;gap:14px;margin-bottom:20px}
+.grid-32{display:grid;grid-template-columns:3fr 2fr;gap:14px;margin-bottom:20px}
+
+/* CARDS */
+.card{background:var(--navy2);border:1px solid var(--border);border-radius:12px;padding:20px}
+.card-header{font-size:10px;font-family:var(--mono);color:var(--muted);letter-spacing:1px;margin-bottom:16px;display:flex;align-items:center;justify-content:space-between}
+.card-header-tag{background:var(--navy3);border:1px solid var(--border);border-radius:6px;padding:2px 8px;font-size:9px}
+
+/* REGION BAR */
+.region-item{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--border)}
+.region-item:last-child{border-bottom:none}
+.region-label{font-size:12px;width:90px;flex-shrink:0;color:var(--muted)}
+.region-track{flex:1;height:6px;background:rgba(240,244,255,.08);border-radius:3px;overflow:hidden}
+.region-fill{height:100%;border-radius:3px;transition:width 1s cubic-bezier(.4,0,.2,1)}
+.region-val{font-size:12px;font-family:var(--mono);font-weight:500;width:44px;text-align:right;flex-shrink:0}
+
+/* ALERTS */
+.alert{display:flex;align-items:flex-start;gap:10px;padding:10px 14px;border-radius:8px;font-size:12px;margin-bottom:8px;border:1px solid}
+.alert-red{background:var(--red-dim);border-color:rgba(255,77,77,.25);color:rgba(255,77,77,.9)}
+.alert-amber{background:var(--amber-dim);border-color:rgba(245,166,35,.25);color:rgba(245,166,35,.9)}
+.alert-icon{font-size:10px;margin-top:1px;flex-shrink:0;font-family:var(--mono)}
+
+/* PROGRESS */
+.prog-item{margin-bottom:12px}
+.prog-item:last-child{margin-bottom:0}
+.prog-header{display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-bottom:5px;font-family:var(--mono)}
+.prog-track{height:6px;background:rgba(240,244,255,.08);border-radius:3px;overflow:hidden}
+.prog-fill{height:100%;border-radius:3px}
+
+/* LIST ROWS */
+.list-row{display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px solid var(--border);font-size:12px}
+.list-row:last-child{border-bottom:none}
+.list-label{color:var(--muted)}
+
+/* PILLS */
+.pill{font-size:9px;font-family:var(--mono);padding:3px 8px;border-radius:10px;font-weight:500;letter-spacing:.3px}
+.pill-red{background:var(--red-dim);color:var(--red);border:1px solid rgba(255,77,77,.25)}
+.pill-green{background:var(--teal-dim);color:var(--teal);border:1px solid var(--teal-border)}
+.pill-amber{background:var(--amber-dim);color:var(--amber);border:1px solid rgba(245,166,35,.25)}
+.pill-blue{background:var(--blue-dim);color:var(--blue);border:1px solid rgba(59,158,255,.25)}
+
+/* COD TABLE */
+.cod-table{width:100%;border-collapse:collapse}
+.cod-table th{font-size:9px;font-family:var(--mono);color:var(--muted);letter-spacing:.8px;padding:0 0 10px;text-align:left;border-bottom:1px solid var(--border)}
+.cod-table td{padding:10px 0;font-size:12px;border-bottom:1px solid var(--border)}
+.cod-table tr:last-child td{border-bottom:none}
+.num{font-family:var(--mono)}
+.text-teal{color:var(--teal)}
+.text-red{color:var(--red)}
+.text-amber{color:var(--amber)}
+.text-muted{color:var(--muted)}
+
+/* BIG STAT */
+.big-stat{font-size:32px;font-weight:600;letter-spacing:-1px;margin-bottom:4px}
+.big-label{font-size:11px;color:var(--muted)}
+
+/* DIVIDER */
+.divider{height:1px;background:var(--border);margin:14px 0}
+
+/* ONBOARD TABLE */
+.onboard-row{display:flex;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border);font-size:12px}
+.onboard-row:last-child{border-bottom:none}
+.onboard-name{flex:1}
+.onboard-region{color:var(--muted);width:80px;font-size:11px;font-family:var(--mono)}
+
+/* MINI GRID */
+.mini-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px}
+.mini-kpi{background:var(--navy3);border:1px solid var(--border);border-radius:8px;padding:12px}
+.mini-kpi-label{font-size:9px;font-family:var(--mono);color:var(--muted);letter-spacing:.5px;margin-bottom:5px}
+.mini-kpi-value{font-size:18px;font-weight:600}
+
+/* WAREHOUSE */
+.wh-row{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--border)}
+.wh-row:last-child{border-bottom:none}
+.wh-name{font-size:12px;width:130px;flex-shrink:0}
+.wh-region{font-size:10px;font-family:var(--mono);color:var(--muted);width:60px;flex-shrink:0}
+.wh-track{flex:1;height:6px;background:rgba(240,244,255,.08);border-radius:3px;overflow:hidden}
+.wh-fill{height:100%;border-radius:3px}
+.wh-val{font-size:12px;font-family:var(--mono);font-weight:500;width:36px;text-align:right;flex-shrink:0}
+
+/* CHART COLOR VARS */
+</style>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<div class="sidebar">
+  <div class="sidebar-logo">
+    <div class="logo-badge">NP</div>
+    <div class="logo-name">NETPOST</div>
+    <div class="logo-sub">BOD COMMAND CENTER</div>
+  </div>
+
+  <div class="sidebar-section">TỔNG QUAN</div>
+  <div class="nav-item active" onclick="switchTab('overview',this)">
+    <div class="nav-dot"></div> Tổng quan vận hành
+    <span class="nav-alert">4</span>
+  </div>
+
+  <div class="sidebar-section">VẬN HÀNH</div>
+  <div class="nav-item" onclick="switchTab('hr',this)">
+    <div class="nav-dot"></div> Nhân sự & Tuyển dụng
+  </div>
+  <div class="nav-item" onclick="switchTab('ops',this)">
+    <div class="nav-dot"></div> Vận hành giao hàng
+  </div>
+  <div class="nav-item" onclick="switchTab('finance',this)">
+    <div class="nav-dot"></div> COD & Tài chính
+  </div>
+
+  <div class="sidebar-section">TÀI SẢN</div>
+  <div class="nav-item" onclick="switchTab('warehouse',this)">
+    <div class="nav-dot"></div> Kho bãi
+  </div>
+
+  <div class="sidebar-footer">
+    <div class="live-badge">
+      <div class="live-dot"></div>
+      Dữ liệu đang cập nhật
+    </div>
+    <div class="footer-date">06.04.2026 · T4/2026</div>
+  </div>
+</div>
+
+<!-- MAIN CONTENT -->
+<div class="main">
+  <div class="topbar">
+    <div>
+      <div class="page-title" id="page-title">Tổng quan vận hành</div>
+      <div class="page-sub">NETPOST · TOÀN QUỐC · THÁNG 4 / 2026</div>
+    </div>
+    <div class="topbar-right">
+      <div class="chip chip-red">4 cảnh báo cần xử lý</div>
+      <div class="chip chip-teal">Live</div>
+    </div>
+  </div>
+
+  <div class="content">
+
+    <!-- ===== OVERVIEW ===== -->
+    <div class="tab-panel active" id="panel-overview">
+      <div class="kpi-row">
+        <div class="kpi-card teal">
+          <div class="kpi-label">TỔNG NHÂN SỰ</div>
+          <div class="kpi-value">200</div>
+          <div class="kpi-delta up">↑ +8 so với T3</div>
+        </div>
+        <div class="kpi-card blue">
+          <div class="kpi-label">ĐƠN GIAO T4</div>
+          <div class="kpi-value">14.320</div>
+          <div class="kpi-delta up">↑ +12% so với T3</div>
+        </div>
+        <div class="kpi-card amber">
+          <div class="kpi-label">TỶ LỆ THÀNH CÔNG</div>
+          <div class="kpi-value">87,4%</div>
+          <div class="kpi-delta down">↓ −1,2% · Mục tiêu 92%</div>
+        </div>
+        <div class="kpi-card red">
+          <div class="kpi-label">COD CHƯA ĐỐI SOÁT</div>
+          <div class="kpi-value">1,24 tỷ</div>
+          <div class="kpi-delta down">↓ Cần xử lý trong 48h</div>
+        </div>
+      </div>
+
+      <div class="grid-32">
+        <div class="card">
+          <div class="card-header">XU HƯỚNG ĐƠN HÀNG — 6 THÁNG GẦN NHẤT</div>
+          <div style="position:relative;height:200px"><canvas id="trendChart"></canvas></div>
+        </div>
+        <div class="card">
+          <div class="card-header">CẢNH BÁO CẦN XỬ LÝ <span class="card-header-tag">4 items</span></div>
+          <div class="alert alert-red"><div class="alert-icon">!</div><span>Miền Trung: tỷ lệ giao 78% — thấp hơn mục tiêu 10 điểm %</span></div>
+          <div class="alert alert-red"><div class="alert-icon">!</div><span>12 shipper chưa nộp COD sau 3 ngày giao hàng</span></div>
+          <div class="alert alert-red"><div class="alert-icon">!</div><span>Churn rate shipper T4 đạt 18,2% — vượt ngưỡng 15%</span></div>
+          <div class="alert alert-amber"><div class="alert-icon">!</div><span>Kho Hà Nội — Hoàng Mai đạt 94% công suất</span></div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header">HIỆU SUẤT THEO VÙNG — TỶ LỆ GIAO</div>
+          <div class="region-item">
+            <div class="region-label">Miền Bắc</div>
+            <div class="region-track"><div class="region-fill" style="width:91%;background:var(--teal)"></div></div>
+            <div class="region-val text-teal">91%</div>
+          </div>
+          <div class="region-item">
+            <div class="region-label">Miền Trung</div>
+            <div class="region-track"><div class="region-fill" style="width:78%;background:var(--red)"></div></div>
+            <div class="region-val text-red">78%</div>
+          </div>
+          <div class="region-item">
+            <div class="region-label">Miền Nam</div>
+            <div class="region-track"><div class="region-fill" style="width:89%;background:var(--blue)"></div></div>
+            <div class="region-val" style="color:var(--blue)">89%</div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header">TIẾN ĐỘ MỤC TIÊU THÁNG</div>
+          <div class="prog-item">
+            <div class="prog-header"><span>Đơn giao (14.320 / 16.000)</span><span>89%</span></div>
+            <div class="prog-track"><div class="prog-fill" style="width:89%;background:var(--teal)"></div></div>
+          </div>
+          <div class="prog-item">
+            <div class="prog-header"><span>Tuyển dụng (18 / 25 HC)</span><span>72%</span></div>
+            <div class="prog-track"><div class="prog-fill" style="width:72%;background:var(--blue)"></div></div>
+          </div>
+          <div class="prog-item">
+            <div class="prog-header"><span>COD đối soát (5,8 / 7,0 tỷ)</span><span>83%</span></div>
+            <div class="prog-track"><div class="prog-fill" style="width:83%;background:var(--amber)"></div></div>
+          </div>
+          <div class="prog-item">
+            <div class="prog-header"><span>Doanh thu kho (485 / 520 tr)</span><span>93%</span></div>
+            <div class="prog-track"><div class="prog-fill" style="width:93%;background:var(--teal)"></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== HR ===== -->
+    <div class="tab-panel" id="panel-hr">
+      <div class="kpi-row">
+        <div class="kpi-card teal">
+          <div class="kpi-label">TỔNG NHÂN SỰ</div>
+          <div class="kpi-value">200</div>
+          <div class="kpi-delta neu">Shipper 148 · VP 52</div>
+        </div>
+        <div class="kpi-card blue">
+          <div class="kpi-label">TUYỂN MỚI T4</div>
+          <div class="kpi-value">18</div>
+          <div class="kpi-delta neu">Mục tiêu: 25 HC</div>
+        </div>
+        <div class="kpi-card red">
+          <div class="kpi-label">NGHỈ VIỆC T4</div>
+          <div class="kpi-value">27</div>
+          <div class="kpi-delta down">Chủ yếu shipper</div>
+        </div>
+        <div class="kpi-card red">
+          <div class="kpi-label">CHURN RATE SHIPPER</div>
+          <div class="kpi-value">18,2%</div>
+          <div class="kpi-delta down">Ngưỡng cảnh báo: 15%</div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header">TUYỂN DỤNG VS NGHỈ VIỆC — T4</div>
+          <div style="position:relative;height:200px"><canvas id="hiringChart"></canvas></div>
+        </div>
+        <div class="card">
+          <div class="card-header">LÝ DO NGHỈ VIỆC — SHIPPER</div>
+          <div style="position:relative;height:200px"><canvas id="churnChart"></canvas></div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header">NHÂN SỰ & CHURN RATE THEO VÙNG</div>
+          <div class="region-item">
+            <div class="region-label">Miền Bắc</div>
+            <div class="region-track"><div class="region-fill" style="width:48%;background:var(--teal)"></div></div>
+            <div class="region-val">96 HC</div>
+          </div>
+          <div class="region-item">
+            <div class="region-label">Miền Trung</div>
+            <div class="region-track"><div class="region-fill" style="width:22%;background:var(--blue)"></div></div>
+            <div class="region-val">44 HC</div>
+          </div>
+          <div class="region-item">
+            <div class="region-label">Miền Nam</div>
+            <div class="region-track"><div class="region-fill" style="width:30%;background:var(--amber)"></div></div>
+            <div class="region-val">60 HC</div>
+          </div>
+          <div class="divider"></div>
+          <div style="font-size:10px;font-family:var(--mono);color:var(--muted);letter-spacing:.8px;margin-bottom:10px">CHURN RATE THEO VÙNG</div>
+          <div class="region-item">
+            <div class="region-label">Miền Bắc</div>
+            <div class="region-track"><div class="region-fill" style="width:14%;background:var(--teal)"></div></div>
+            <div class="region-val text-teal">14%</div>
+          </div>
+          <div class="region-item">
+            <div class="region-label">Miền Trung</div>
+            <div class="region-track"><div class="region-fill" style="width:28%;background:var(--red)"></div></div>
+            <div class="region-val text-red">28%</div>
+          </div>
+          <div class="region-item">
+            <div class="region-label">Miền Nam</div>
+            <div class="region-track"><div class="region-fill" style="width:16%;background:var(--amber)"></div></div>
+            <div class="region-val text-amber">16%</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">ONBOARDING ĐANG XỬ LÝ <span class="card-header-tag">6 HC</span></div>
+          <div class="onboard-row">
+            <div class="onboard-name">Nguyễn Văn A</div>
+            <div class="onboard-region">Hà Nội</div>
+            <span class="pill pill-amber">Đào tạo</span>
+          </div>
+          <div class="onboard-row">
+            <div class="onboard-name">Trần Thị B</div>
+            <div class="onboard-region">Đà Nẵng</div>
+            <span class="pill pill-amber">Đào tạo</span>
+          </div>
+          <div class="onboard-row">
+            <div class="onboard-name">Lê Hoàng C</div>
+            <div class="onboard-region">TP.HCM</div>
+            <span class="pill pill-green">Hoàn tất</span>
+          </div>
+          <div class="onboard-row">
+            <div class="onboard-name">Phạm Minh D</div>
+            <div class="onboard-region">Cần Thơ</div>
+            <span class="pill pill-red">Chờ hồ sơ</span>
+          </div>
+          <div class="onboard-row">
+            <div class="onboard-name">Hoàng Thế E</div>
+            <div class="onboard-region">Huế</div>
+            <span class="pill pill-red">Chờ hồ sơ</span>
+          </div>
+          <div class="onboard-row">
+            <div class="onboard-name">Vũ Thị F</div>
+            <div class="onboard-region">Hà Nội</div>
+            <span class="pill pill-green">Hoàn tất</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== OPS ===== -->
+    <div class="tab-panel" id="panel-ops">
+      <div class="kpi-row">
+        <div class="kpi-card blue">
+          <div class="kpi-label">TỔNG ĐƠN T4</div>
+          <div class="kpi-value">14.320</div>
+          <div class="kpi-delta up">↑ +12% vs T3</div>
+        </div>
+        <div class="kpi-card teal">
+          <div class="kpi-label">GIAO THÀNH CÔNG</div>
+          <div class="kpi-value">87,4%</div>
+          <div class="kpi-delta down">↓ Mục tiêu: 92%</div>
+        </div>
+        <div class="kpi-card red">
+          <div class="kpi-label">TỶ LỆ HOÀN HÀNG</div>
+          <div class="kpi-value">8,6%</div>
+          <div class="kpi-delta down">↓ +1,4% so với T3</div>
+        </div>
+        <div class="kpi-card amber">
+          <div class="kpi-label">SLA ĐÚNG HẸN</div>
+          <div class="kpi-value">84,1%</div>
+          <div class="kpi-delta neu">Mục tiêu: 90%</div>
+        </div>
+      </div>
+
+      <div class="grid-3">
+        <div class="card">
+          <div class="card-header">ĐƠN HÀNG THEO TRẠNG THÁI</div>
+          <div style="position:relative;height:220px"><canvas id="orderChart"></canvas></div>
+        </div>
+        <div class="card">
+          <div class="card-header">LÝ DO HOÀN HÀNG</div>
+          <div class="list-row"><div class="list-label">Khách không nhận</div><span class="pill pill-red">38%</span></div>
+          <div class="list-row"><div class="list-label">Sai địa chỉ</div><span class="pill pill-amber">24%</span></div>
+          <div class="list-row"><div class="list-label">Khách yêu cầu đổi</div><span class="pill pill-amber">18%</span></div>
+          <div class="list-row"><div class="list-label">Hàng hư hỏng</div><span class="pill pill-red">12%</span></div>
+          <div class="list-row"><div class="list-label">Shipper không liên lạc</div><span class="pill pill-red">8%</span></div>
+        </div>
+        <div class="card">
+          <div class="card-header">SLA THEO LOẠI DỊCH VỤ</div>
+          <div class="prog-item">
+            <div class="prog-header"><span>Nội thành (24h)</span><span>92%</span></div>
+            <div class="prog-track"><div class="prog-fill" style="width:92%;background:var(--teal)"></div></div>
+          </div>
+          <div class="prog-item">
+            <div class="prog-header"><span>Liên tỉnh (48h)</span><span>81%</span></div>
+            <div class="prog-track"><div class="prog-fill" style="width:81%;background:var(--blue)"></div></div>
+          </div>
+          <div class="prog-item">
+            <div class="prog-header"><span>Ngoại tỉnh (72h)</span><span>76%</span></div>
+            <div class="prog-track"><div class="prog-fill" style="width:76%;background:var(--amber)"></div></div>
+          </div>
+          <div class="prog-item">
+            <div class="prog-header"><span>Quốc tế (7 ngày)</span><span>88%</span></div>
+            <div class="prog-track"><div class="prog-fill" style="width:88%;background:var(--teal)"></div></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">KHỐI LƯỢNG ĐƠN THEO TUẦN — NHẬN VS GIAO THÀNH CÔNG</div>
+        <div style="position:relative;height:180px"><canvas id="weeklyChart"></canvas></div>
+      </div>
+    </div>
+
+    <!-- ===== FINANCE ===== -->
+    <div class="tab-panel" id="panel-finance">
+      <div class="kpi-row">
+        <div class="kpi-card blue">
+          <div class="kpi-label">TỔNG COD THU T4</div>
+          <div class="kpi-value">7,04 tỷ</div>
+          <div class="kpi-delta up">↑ +8% vs T3</div>
+        </div>
+        <div class="kpi-card teal">
+          <div class="kpi-label">ĐÃ ĐỐI SOÁT</div>
+          <div class="kpi-value">5,80 tỷ</div>
+          <div class="kpi-delta neu">83% tổng COD</div>
+        </div>
+        <div class="kpi-card red">
+          <div class="kpi-label">CHƯA ĐỐI SOÁT</div>
+          <div class="kpi-value">1,24 tỷ</div>
+          <div class="kpi-delta down">↓ Xử lý trong 48h</div>
+        </div>
+        <div class="kpi-card red">
+          <div class="kpi-label">SHIPPER QUÁ HẠN NỘP</div>
+          <div class="kpi-value">12 HC</div>
+          <div class="kpi-delta down">Trên 3 ngày chưa nộp</div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header">COD THEO TUẦN — THU VS ĐỐI SOÁT (triệu đồng)</div>
+          <div style="position:relative;height:200px"><canvas id="codChart"></canvas></div>
+        </div>
+        <div class="card">
+          <div class="card-header">ĐỐI SOÁT COD THEO VÙNG</div>
+          <table class="cod-table">
+            <thead>
+              <tr>
+                <th>VÙNG</th>
+                <th>ĐÃ ĐỐI SOÁT</th>
+                <th>CHƯA</th>
+                <th>TỶ LỆ</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Miền Bắc</td>
+                <td class="num text-teal">2,62 tỷ</td>
+                <td class="num text-red">0,28 tỷ</td>
+                <td><span class="pill pill-green">90,3%</span></td>
+              </tr>
+              <tr>
+                <td>Miền Trung</td>
+                <td class="num text-teal">0,93 tỷ</td>
+                <td class="num text-red">0,22 tỷ</td>
+                <td><span class="pill pill-amber">80,9%</span></td>
+              </tr>
+              <tr>
+                <td>Miền Nam</td>
+                <td class="num text-teal">2,25 tỷ</td>
+                <td class="num text-red">0,74 tỷ</td>
+                <td><span class="pill pill-red">75,3%</span></td>
+              </tr>
+            </tbody>
+          </table>
+          <div class="divider"></div>
+          <div style="font-size:10px;font-family:var(--mono);color:var(--muted);letter-spacing:.8px;margin-bottom:10px">THANH TOÁN LƯƠNG T4</div>
+          <div class="mini-grid">
+            <div class="mini-kpi">
+              <div class="mini-kpi-label">QUỸ LƯƠNG</div>
+              <div class="mini-kpi-value">1,82 tỷ</div>
+            </div>
+            <div class="mini-kpi">
+              <div class="mini-kpi-label">QUYẾT TOÁN OFF-BOARD</div>
+              <div class="mini-kpi-value text-red">27 HC</div>
+            </div>
+            <div class="mini-kpi">
+              <div class="mini-kpi-label">CHƯA XÁC NHẬN SL</div>
+              <div class="mini-kpi-value text-amber">31 HC</div>
+            </div>
+            <div class="mini-kpi">
+              <div class="mini-kpi-label">SAI LỆCH C&B</div>
+              <div class="mini-kpi-value text-red">14 case</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== WAREHOUSE ===== -->
+    <div class="tab-panel" id="panel-warehouse">
+      <div class="kpi-row">
+        <div class="kpi-card teal">
+          <div class="kpi-label">SỐ KHO VẬN HÀNH</div>
+          <div class="kpi-value">5 kho</div>
+          <div class="kpi-delta neu">Bắc 2 · Trung 1 · Nam 2</div>
+        </div>
+        <div class="kpi-card blue">
+          <div class="kpi-label">TỔNG DIỆN TÍCH</div>
+          <div class="kpi-value">8.200 m²</div>
+          <div class="kpi-delta neu">Đang khai thác cho thuê</div>
+        </div>
+        <div class="kpi-card amber">
+          <div class="kpi-label">CÔNG SUẤT TRUNG BÌNH</div>
+          <div class="kpi-value">81,4%</div>
+          <div class="kpi-delta down">Kho HN đạt 94% — cần mở rộng</div>
+        </div>
+        <div class="kpi-card teal">
+          <div class="kpi-label">DOANH THU CHO THUÊ KHO</div>
+          <div class="kpi-value">485 tr</div>
+          <div class="kpi-delta up">↑ Đạt 93,3% mục tiêu</div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header">CÔNG SUẤT TỪNG KHO</div>
+          <div class="wh-row">
+            <div class="wh-name">HN — Hoàng Mai</div>
+            <div class="wh-region">Miền Bắc</div>
+            <div class="wh-track"><div class="wh-fill" style="width:94%;background:var(--red)"></div></div>
+            <div class="wh-val text-red">94%</div>
+          </div>
+          <div class="wh-row">
+            <div class="wh-name">HN — Gia Lâm</div>
+            <div class="wh-region">Miền Bắc</div>
+            <div class="wh-track"><div class="wh-fill" style="width:72%;background:var(--teal)"></div></div>
+            <div class="wh-val text-teal">72%</div>
+          </div>
+          <div class="wh-row">
+            <div class="wh-name">Đà Nẵng</div>
+            <div class="wh-region">Miền Trung</div>
+            <div class="wh-track"><div class="wh-fill" style="width:68%;background:var(--teal)"></div></div>
+            <div class="wh-val text-teal">68%</div>
+          </div>
+          <div class="wh-row">
+            <div class="wh-name">HCM — Quận 12</div>
+            <div class="wh-region">Miền Nam</div>
+            <div class="wh-track"><div class="wh-fill" style="width:87%;background:var(--amber)"></div></div>
+            <div class="wh-val text-amber">87%</div>
+          </div>
+          <div class="wh-row">
+            <div class="wh-name">Bình Dương</div>
+            <div class="wh-region">Miền Nam</div>
+            <div class="wh-track"><div class="wh-fill" style="width:76%;background:var(--blue)"></div></div>
+            <div class="wh-val" style="color:var(--blue)">76%</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">KHÁCH THUÊ KHO — GIA HẠN T4 <span class="card-header-tag">3 sắp hết hạn</span></div>
+          <div class="list-row">
+            <div class="list-label">CP ABC Thương Mại</div>
+            <span class="pill pill-red">Sắp hết hạn</span>
+          </div>
+          <div class="list-row">
+            <div class="list-label">TNHH XYZ Distribution</div>
+            <span class="pill pill-red">Sắp hết hạn</span>
+          </div>
+          <div class="list-row">
+            <div class="list-label">Shopee Express Partner</div>
+            <span class="pill pill-amber">Sắp hết hạn</span>
+          </div>
+          <div class="list-row">
+            <div class="list-label">TH True Mart Logistics</div>
+            <span class="pill pill-green">Đã gia hạn</span>
+          </div>
+          <div class="list-row">
+            <div class="list-label">Lazada Fulfillment</div>
+            <span class="pill pill-green">Đã gia hạn</span>
+          </div>
+          <div class="divider"></div>
+          <div style="font-size:10px;font-family:var(--mono);color:var(--muted);letter-spacing:.8px;margin-bottom:8px">DOANH THU KHO T4</div>
+          <div class="big-stat text-teal">485.000.000 đ</div>
+          <div class="big-label">Mục tiêu: 520 triệu · Đạt 93,3%</div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /content -->
+</div><!-- /main -->
+
+<script>
+const titles={overview:'Tổng quan vận hành',hr:'Nhân sự & Tuyển dụng',ops:'Vận hành giao hàng',finance:'COD & Tài chính',warehouse:'Kho bãi'};
+
+function switchTab(name,el){
+  document.querySelectorAll('.tab-panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  document.getElementById('panel-'+name).classList.add('active');
+  el.classList.add('active');
+  document.getElementById('page-title').textContent=titles[name];
+}
+
+const gc='rgba(240,244,255,0.06)';
+const tc='rgba(240,244,255,0.4)';
+const base={responsive:true,maintainAspectRatio:false,
+  plugins:{legend:{display:false}},
+  scales:{
+    x:{grid:{color:gc},ticks:{color:tc,font:{size:10,family:"'JetBrains Mono',monospace"}}},
+    y:{grid:{color:gc},ticks:{color:tc,font:{size:10,family:"'JetBrains Mono',monospace"}}}
+  }
+};
+
+new Chart(document.getElementById('trendChart'),{
+  type:'line',
+  data:{
+    labels:['T11','T12','T1','T2','T3','T4'],
+    datasets:[{
+      label:'Đơn giao',data:[9800,10200,10800,11400,12780,14320],
+      borderColor:'#00C48C',backgroundColor:'rgba(0,196,140,0.08)',
+      fill:true,tension:.4,pointRadius:4,pointBackgroundColor:'#00C48C',
+      pointBorderColor:'#07111F',pointBorderWidth:2
+    }]
+  },
+  options:{...base}
+});
+
+new Chart(document.getElementById('hiringChart'),{
+  type:'bar',
+  data:{
+    labels:['Miền Bắc','Miền Trung','Miền Nam'],
+    datasets:[
+      {label:'Tuyển mới',data:[9,3,6],backgroundColor:'rgba(0,196,140,0.6)',borderColor:'#00C48C',borderWidth:1},
+      {label:'Nghỉ việc',data:[11,8,8],backgroundColor:'rgba(255,77,77,0.6)',borderColor:'#FF4D4D',borderWidth:1}
+    ]
+  },
+  options:{...base,plugins:{legend:{display:true,position:'top',labels:{color:tc,font:{size:10},boxWidth:10}}}}
+});
+
+new Chart(document.getElementById('churnChart'),{
+  type:'doughnut',
+  data:{
+    labels:['Lương thấp','Áp lực','Tìm việc khác','Lý do cá nhân','Không đạt KPI'],
+    datasets:[{
+      data:[35,28,20,11,6],
+      backgroundColor:['#FF4D4D','#F5A623','#3B9EFF','rgba(240,244,255,0.3)','#00C48C'],
+      borderColor:'#0D1E33',borderWidth:2
+    }]
+  },
+  options:{responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{display:true,position:'right',labels:{color:tc,font:{size:10},boxWidth:10,padding:8}}}}
+});
+
+new Chart(document.getElementById('orderChart'),{
+  type:'bar',
+  data:{
+    labels:['Thành công','Hoàn hàng','Đang giao','Chờ lấy','Huỷ'],
+    datasets:[{
+      data:[12516,1232,312,188,72],
+      backgroundColor:['rgba(0,196,140,0.7)','rgba(255,77,77,0.7)','rgba(59,158,255,0.7)','rgba(245,166,35,0.7)','rgba(240,244,255,0.2)'],
+      borderColor:['#00C48C','#FF4D4D','#3B9EFF','#F5A623','rgba(240,244,255,0.3)'],
+      borderWidth:1
+    }]
+  },
+  options:{...base}
+});
+
+new Chart(document.getElementById('weeklyChart'),{
+  type:'bar',
+  data:{
+    labels:['Tuần 1','Tuần 2','Tuần 3','Tuần 4'],
+    datasets:[
+      {label:'Nhận đơn',data:[3200,3600,3900,3620],backgroundColor:'rgba(59,158,255,0.25)',borderColor:'#3B9EFF',borderWidth:1.5},
+      {label:'Giao thành công',data:[2700,3100,3400,3170],backgroundColor:'rgba(0,196,140,0.25)',borderColor:'#00C48C',borderWidth:1.5}
+    ]
+  },
+  options:{...base,plugins:{legend:{display:true,position:'top',labels:{color:tc,font:{size:10},boxWidth:10}}}}
+});
+
+new Chart(document.getElementById('codChart'),{
+  type:'bar',
+  data:{
+    labels:['Tuần 1','Tuần 2','Tuần 3','Tuần 4'],
+    datasets:[
+      {label:'COD thu',data:[1650,1820,1920,1650],backgroundColor:'rgba(59,158,255,0.3)',borderColor:'#3B9EFF',borderWidth:1.5},
+      {label:'Đã đối soát',data:[1580,1700,1620,900],backgroundColor:'rgba(0,196,140,0.3)',borderColor:'#00C48C',borderWidth:1.5}
+    ]
+  },
+  options:{...base,plugins:{legend:{display:true,position:'top',labels:{color:tc,font:{size:10},boxWidth:10}}}}
+});
+</script>
+</body>
+</html>
